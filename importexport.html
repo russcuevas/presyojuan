@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="PresyoJuan - Import and export data as XML, SQL, or CSV.">
+  <title>PresyoJuan — Import / Export</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <nav class="navbar" id="navbar">
+    <div class="navbar-inner">
+      <a href="index.html" class="logo">
+        <span class="logo-icon">🛒</span>
+        <span class="logo-text">PresyoJuan</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="index.html" data-section="dashboard">📊 Dashboard</a></li>
+        <li><a href="compare.html" data-section="compare">⚖️ Compare</a></li>
+        <li><a href="vendors.html" data-section="vendors">🏪 Vendors</a></li>
+        <li><a href="budget.html" data-section="budget">💰 Budget</a></li>
+        <li><a href="search.html" data-section="search">🔍 Search</a></li>
+        <li><a href="reports.html" data-section="reports">🖨️ Reports</a></li>
+        <li><a href="importexport.html" class="active" data-section="importexport">📁 Import/Export</a></li>
+      </ul>
+      <button class="hamburger" id="hamburger" onclick="toggleNav()">☰</button>
+    </div>
+  </nav>
+
+  <main class="main-container">
+    <div class="section-header">
+      <h1><span class="emoji">📁</span> <span class="gradient-text">Import / Export</span></h1>
+      <p>Manage data between MySQL and XML formats</p>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card amber">
+        <div class="stat-icon">📥</div>
+        <div class="stat-value" style="font-size:1rem">Export SQL to XML</div>
+        <div class="stat-label">Download current DB records as XML</div>
+        <button class="btn btn-primary btn-sm" style="margin-top:1rem" onclick="exportXML()">⬇️ Download XML</button>
+      </div>
+      <div class="stat-card green">
+        <div class="stat-icon">🗃️</div>
+        <div class="stat-value" style="font-size:1rem">Export SQL</div>
+        <div class="stat-label">Download database SQL dump</div>
+        <a class="btn btn-success btn-sm" style="margin-top:1rem" href="database.sql" download>⬇️ Download SQL</a>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-icon">📊</div>
+        <div class="stat-value" style="font-size:1rem">Export CSV</div>
+        <div class="stat-label">Download as spreadsheet CSV</div>
+        <button class="btn btn-secondary btn-sm" style="margin-top:1rem" onclick="exportCSV()">⬇️ Download CSV</button>
+      </div>
+      <div class="stat-card purple">
+        <div class="stat-icon">📤</div>
+        <div class="stat-value" style="font-size:1rem">Import XML</div>
+        <div class="stat-label">Load external XML data</div>
+        <input type="file" id="importFile" accept=".xml" style="margin-top:1rem" onchange="importXML(event)">
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header">
+        <h2>📄 XML Data Preview</h2>
+      </div>
+      <div class="table-wrapper" id="xmlPreview">
+        <p style="padding:1rem;color:var(--text-muted)">Click "View XML Source" or import a file to preview data here.</p>
+      </div>
+      <div class="btn-group" style="margin-top:1rem">
+        <button class="btn btn-secondary btn-sm" onclick="previewXML()">👁️ View XML Source</button>
+        <a class="btn btn-secondary btn-sm" href="data.php" target="_blank">🔗 Open SQL-to-XML Source</a>
+      </div>
+    </div>
+  </main>
+
+  <footer class="footer">
+    <p>© 2026 <strong>PresyoJuan</strong> — Daily Food Price Comparison System</p>
+    <p>Built with HTML5, CSS3, XML, XSLT, and SQL</p>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+  <script src="app.js"></script>
+</body>
+
+</html>
