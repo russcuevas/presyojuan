@@ -14,7 +14,7 @@ const vendorIcons = ['🏪', '🏠', '🏬', '🛒', '🏡'];
 // ── Load Data & Check Auth on page load ──
 document.addEventListener('DOMContentLoaded', () => {
   checkAuth();
-  fetch('data.php')
+  fetch('functions/data.php')
     .then(r => r.text())
     .then(text => {
       const parser = new DOMParser();
@@ -42,8 +42,8 @@ function parseData() {
     // Filter out non-numbers and ensure we have actual numbers
     const prices = Array.from(p.querySelectorAll('price'))
       .map(pr => parseFloat(pr.textContent))
-      .filter(n => !isNaN(n)); 
-    
+      .filter(n => !isNaN(n));
+
     return {
       id: p.getAttribute('id'),
       name: p.querySelector('name').textContent,
@@ -68,10 +68,11 @@ function checkAuth() {
     .then(r => r.json())
     .then(user => {
       const currentPage = window.location.pathname.split('/').pop() || 'index.html';
-      
+
       // 1. Redirect to login if not logged in
-      if (!user.loggedIn && currentPage !== 'login.php') {
-        window.location.href = 'auth/login.php';
+      const publicPages = ['login.php', 'register.php', 'home.html'];
+      if (!user.loggedIn && !publicPages.includes(currentPage)) {
+        window.location.href = 'home.html';
         return;
       }
 
@@ -81,7 +82,7 @@ function checkAuth() {
         const links = navLinks.querySelectorAll('a');
         links.forEach(link => {
           const section = link.getAttribute('data-section');
-          
+
           if (user.role === 'admin') {
             // Admin: Hide Budget
             if (section === 'budget') link.parentElement.style.display = 'none';
@@ -135,19 +136,19 @@ function initDashboard() {
   `;
 
   const tbody = document.getElementById('dashboardTable');
-  tbody.innerHTML = productsData.length === 0 
+  tbody.innerHTML = productsData.length === 0
     ? '<tr><td colspan="8" style="text-align:center;padding:3rem;color:var(--text-muted)">No data found in database. Go to Import/Export to load XML.</td></tr>'
     : productsData.map((p, i) => {
-    const mn = Math.min(...p.prices), mx = Math.max(...p.prices);
-    const avg = (p.prices.reduce((a, b) => a + b, 0) / p.prices.length);
-    const bestIdx = p.prices.indexOf(mn);
-    return `<tr>
+      const mn = Math.min(...p.prices), mx = Math.max(...p.prices);
+      const avg = (p.prices.reduce((a, b) => a + b, 0) / p.prices.length);
+      const bestIdx = p.prices.indexOf(mn);
+      return `<tr>
       <td>${i + 1}</td><td>${p.name}</td><td>${p.category}</td><td>${p.unit}</td>
       <td><span class="price-cheapest">${fmt(mn)}</span></td>
       <td><span class="price-expensive">${fmt(mx)}</span></td>
       <td>${fmt(avg)}</td><td>${vendorNames[bestIdx]}</td>
     </tr>`;
-  }).join('');
+    }).join('');
 }
 
 // ══════════════════════════════════════
@@ -213,7 +214,7 @@ async function addBudgetItem() {
   const vid = document.getElementById('budgetVendor').value;
   const qty = parseInt(document.getElementById('budgetQty').value) || 1;
   if (!pid || vid === '') { showToast('⚠️ Select a product and vendor'); return; }
-  
+
   const prod = productsData.find(p => p.id === pid);
   const price = prod.prices[parseInt(vid)];
 
@@ -225,7 +226,7 @@ async function addBudgetItem() {
   };
 
   try {
-    const res = await fetch('save_budget.php', {
+    const res = await fetch('functions/save_budget.php', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(budgetItem)
@@ -233,12 +234,12 @@ async function addBudgetItem() {
     const data = await res.json();
     if (data.success) {
       showToast('✅ Added to database budget!');
-      renderBudget(); 
+      renderBudget();
     }
   } catch (err) { console.error(err); }
 }
 async function removeBudgetItem(id) {
-  await fetch('remove_budget.php', {
+  await fetch('functions/remove_budget.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ id })
@@ -250,21 +251,21 @@ function clearBudget() {
 }
 function saveBudget() { localStorage.setItem('pj_budget', JSON.stringify(budgetList)); }
 async function renderBudget() {
-  const res = await fetch('get_budget.php');
+  const res = await fetch('functions/get_budget.php');
   const items = await res.json();
-  
+
   const total = items.reduce((a, b) => a + b.total, 0);
   const limit = parseFloat(document.getElementById('budgetLimit').value) || 0;
-  
+
   const totalEl = document.getElementById('budgetTotal');
   if (totalEl) totalEl.textContent = fmt(total);
-  
+
   const itemsEl = document.getElementById('budgetItems');
   if (itemsEl) itemsEl.textContent = items.length;
-  
+
   const avgEl = document.getElementById('budgetAvg');
   if (avgEl) avgEl.textContent = items.length ? fmt(total / items.length) : '₱0.00';
-  
+
   const rem = limit - total;
   const remEl = document.getElementById('budgetRemaining');
   if (remEl) {
@@ -366,7 +367,7 @@ function printReport(type) {
 // IMPORT / EXPORT
 // ══════════════════════════════════════
 function exportXML() {
-  fetch('data.php').then(r => r.text()).then(text => {
+  fetch('functions/data.php').then(r => r.text()).then(text => {
     const blob = new Blob([text], { type: 'application/xml' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = 'presyojuan_data.xml'; a.click();
@@ -392,7 +393,7 @@ function importXML(event) {
 
   showToast('⏳ Importing to database...');
 
-  fetch('import.php', {
+  fetch('functions/import.php', {
     method: 'POST',
     body: formData
   })
@@ -401,7 +402,7 @@ function importXML(event) {
       if (data.success) {
         showToast('✅ ' + data.message);
         // Refresh the page data from the newly updated database
-        fetch('data.php')
+        fetch('functions/data.php')
           .then(r => r.text())
           .then(text => {
             const parser = new DOMParser();
@@ -436,7 +437,7 @@ function importXML(event) {
 }
 
 function previewXML() {
-  fetch('data.php').then(r => r.text()).then(text => {
+  fetch('functions/data.php').then(r => r.text()).then(text => {
     document.getElementById('xmlPreview').innerHTML =
       `<pre style="padding:1rem;font-size:.8rem;overflow-x:auto;max-height:400px;color:var(--text-secondary)">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
   });
@@ -447,14 +448,14 @@ function openCompareModal() {
   const modal = document.getElementById('compareModal');
   const table = document.getElementById('modalCompareTable');
   if (!modal || !table) return;
-  
+
   const header = `<thead><tr><th>Product</th><th>Unit</th>${vendorNames.map(v => `<th>${v}</th>`).join('')}</tr></thead>`;
   const body = `<tbody>${productsData.map(p => {
     const min = Math.min(...p.prices);
     const cells = p.prices.map(pr => `<td class="${pr === min ? 'price-cheapest' : ''}">${fmt(pr)}</td>`).join('');
     return `<tr><td>${p.name}</td><td>${p.unit}</td>${cells}</tr>`;
   }).join('')}</tbody>`;
-  
+
   table.innerHTML = header + body;
   modal.classList.add('show');
 }

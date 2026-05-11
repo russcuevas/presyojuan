@@ -59,7 +59,7 @@
 
       try {
         // Step 1: Fetch the XML data from PHP (SQL source)
-        const xmlResponse = await fetch('data.php');
+        const xmlResponse = await fetch('functions/data.php');
         const xmlText = await xmlResponse.text();
         const parser = new DOMParser();
         const xmlDoc = parser.parseFromString(xmlText, 'text/xml');

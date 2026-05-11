@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet type="text/xsl" href="vendors.xsl"?>
+<?xml-stylesheet type="text/xsl" href="../vendors.xsl"?>
 <?php
 // PresyoJuan — Dynamic XML Data Source
 header('Content-Type: text/xml; charset=utf-8');
@@ -9,7 +9,7 @@ $user = "root";
 $pass = "";
 $db   = "presyojuan";
 
-// 1. Connect to MySQL Server (without DB first to avoid Fatal Error)
+// 1. Connect to MySQL Server
 $conn = new mysqli($host, $user, $pass);
 
 if ($conn->connect_error) {
