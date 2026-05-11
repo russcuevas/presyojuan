@@ -11,8 +11,9 @@ let budgetList = JSON.parse(localStorage.getItem('pj_budget') || '[]');
 const vendorNames = ['Palengke Central', 'Tindahan ni Aling Nena', 'SM Supermarket', 'Puregold Batangas', 'Sari-Sari Store ni Mang Juan'];
 const vendorIcons = ['🏪', '🏠', '🏬', '🛒', '🏡'];
 
-// ── Load XML on page load ──
+// ── Load Data & Check Auth on page load ──
 document.addEventListener('DOMContentLoaded', () => {
+  checkAuth();
   fetch('data.php')
     .then(r => r.text())
     .then(text => {
@@ -59,6 +60,47 @@ function parseData() {
     contact: v.querySelector('contact').textContent,
     rating: parseFloat(v.querySelector('rating').textContent)
   }));
+}
+
+// ── Role-Based Access Control (RBAC) ──
+function checkAuth() {
+  fetch('auth/session.php')
+    .then(r => r.json())
+    .then(user => {
+      const currentPage = window.location.pathname.split('/').pop() || 'index.html';
+      
+      // 1. Redirect to login if not logged in
+      if (!user.loggedIn && currentPage !== 'login.php') {
+        window.location.href = 'auth/login.php';
+        return;
+      }
+
+      // 2. Adjust Navigation based on role
+      const navLinks = document.getElementById('navLinks');
+      if (navLinks) {
+        const links = navLinks.querySelectorAll('a');
+        links.forEach(link => {
+          const section = link.getAttribute('data-section');
+          
+          if (user.role === 'admin') {
+            // Admin: Hide Budget
+            if (section === 'budget') link.parentElement.style.display = 'none';
+          } else if (user.role === 'guest') {
+            // Guest: Show ONLY Budget and Dashboard/Search/Vendors (optional, but following user request)
+            // User said: "in guest it must show budget for guest"
+            const allowedForGuest = ['dashboard', 'budget', 'search', 'vendors'];
+            if (!allowedForGuest.includes(section)) {
+              link.parentElement.style.display = 'none';
+            }
+          }
+        });
+
+        // Add Logout button
+        const logoutLi = document.createElement('li');
+        logoutLi.innerHTML = `<a href="auth/logout.php" style="color:var(--accent)">🚪 Logout (${user.role})</a>`;
+        navLinks.appendChild(logoutLi);
+      }
+    });
 }
 
 // ── Navigation (hamburger for mobile) ──
@@ -166,40 +208,79 @@ function updateBudgetPrice() {
     if (prod) document.getElementById('budgetPrice').value = prod.prices[parseInt(vid)];
   }
 }
-function addBudgetItem() {
+async function addBudgetItem() {
   const pid = document.getElementById('budgetProduct').value;
   const vid = document.getElementById('budgetVendor').value;
   const qty = parseInt(document.getElementById('budgetQty').value) || 1;
   if (!pid || vid === '') { showToast('⚠️ Select a product and vendor'); return; }
+  
   const prod = productsData.find(p => p.id === pid);
   const price = prod.prices[parseInt(vid)];
-  budgetList.push({ name: prod.name, vendor: vendorsData[vid].name, qty, price, total: qty * price });
-  saveBudget(); renderBudget();
-  showToast(`✅ Added ${prod.name} to budget`);
+
+  const budgetItem = {
+    item_name: prod.name,
+    category: prod.category,
+    quantity: qty,
+    unit_price: price
+  };
+
+  try {
+    const res = await fetch('save_budget.php', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(budgetItem)
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast('✅ Added to database budget!');
+      renderBudget(); 
+    }
+  } catch (err) { console.error(err); }
 }
-function removeBudgetItem(i) {
-  budgetList.splice(i, 1); saveBudget(); renderBudget();
+async function removeBudgetItem(id) {
+  await fetch('remove_budget.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ id })
+  });
+  renderBudget();
 }
 function clearBudget() {
-  budgetList = []; saveBudget(); renderBudget(); showToast('🗑️ Budget cleared');
+  showToast('⚠️ Manual clearing disabled. Delete items individually.');
 }
 function saveBudget() { localStorage.setItem('pj_budget', JSON.stringify(budgetList)); }
-function renderBudget() {
-  const total = budgetList.reduce((a, b) => a + b.total, 0);
+async function renderBudget() {
+  const res = await fetch('get_budget.php');
+  const items = await res.json();
+  
+  const total = items.reduce((a, b) => a + b.total, 0);
   const limit = parseFloat(document.getElementById('budgetLimit').value) || 0;
-  document.getElementById('budgetTotal').textContent = fmt(total);
-  document.getElementById('budgetItems').textContent = budgetList.length;
-  document.getElementById('budgetAvg').textContent = budgetList.length ? fmt(total / budgetList.length) : '₱0.00';
+  
+  const totalEl = document.getElementById('budgetTotal');
+  if (totalEl) totalEl.textContent = fmt(total);
+  
+  const itemsEl = document.getElementById('budgetItems');
+  if (itemsEl) itemsEl.textContent = items.length;
+  
+  const avgEl = document.getElementById('budgetAvg');
+  if (avgEl) avgEl.textContent = items.length ? fmt(total / items.length) : '₱0.00';
+  
   const rem = limit - total;
-  document.getElementById('budgetRemaining').textContent = fmt(rem);
-  document.getElementById('budgetRemaining').style.color = rem < 0 ? 'var(--red)' : 'var(--green)';
+  const remEl = document.getElementById('budgetRemaining');
+  if (remEl) {
+    remEl.textContent = fmt(rem);
+    remEl.style.color = rem < 0 ? 'var(--red)' : 'var(--green)';
+  }
 
-  document.getElementById('budgetTable').innerHTML = budgetList.length === 0
-    ? '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem">No items yet. Add products above.</td></tr>'
-    : budgetList.map((item, i) =>
-      `<tr><td>${i + 1}</td><td>${item.name}</td><td>${item.vendor}</td><td>${item.qty}</td><td>${fmt(item.price)}</td><td><strong>${fmt(item.total)}</strong></td>
-       <td><button class="btn btn-danger btn-sm" onclick="removeBudgetItem(${i})">✕</button></td></tr>`
-    ).join('');
+  const table = document.getElementById('budgetTable');
+  if (table) {
+    table.innerHTML = items.length === 0
+      ? '<tr><td colspan="7" style="text-align:center;color:var(--text-muted);padding:2rem">No items yet. Add products above.</td></tr>'
+      : items.map((item, i) =>
+        `<tr><td>${i + 1}</td><td>${item.name}</td><td>${item.category}</td><td>${item.quantity}</td><td>${fmt(item.price)}</td><td><strong>${fmt(item.total)}</strong></td>
+         <td><button class="btn btn-danger btn-sm" onclick="removeBudgetItem(${item.id})">✕</button></td></tr>`
+      ).join('');
+  }
 }
 
 // ══════════════════════════════════════
@@ -353,9 +434,31 @@ function importXML(event) {
   };
   reader.readAsText(file);
 }
+
 function previewXML() {
   fetch('data.php').then(r => r.text()).then(text => {
     document.getElementById('xmlPreview').innerHTML =
       `<pre style="padding:1rem;font-size:.8rem;overflow-x:auto;max-height:400px;color:var(--text-secondary)">${text.replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>`;
   });
+}
+
+// ── Modal Logic ──
+function openCompareModal() {
+  const modal = document.getElementById('compareModal');
+  const table = document.getElementById('modalCompareTable');
+  if (!modal || !table) return;
+  
+  const header = `<thead><tr><th>Product</th><th>Unit</th>${vendorNames.map(v => `<th>${v}</th>`).join('')}</tr></thead>`;
+  const body = `<tbody>${productsData.map(p => {
+    const min = Math.min(...p.prices);
+    const cells = p.prices.map(pr => `<td class="${pr === min ? 'price-cheapest' : ''}">${fmt(pr)}</td>`).join('');
+    return `<tr><td>${p.name}</td><td>${p.unit}</td>${cells}</tr>`;
+  }).join('')}</tbody>`;
+  
+  table.innerHTML = header + body;
+  modal.classList.add('show');
+}
+function closeCompareModal() {
+  const modal = document.getElementById('compareModal');
+  if (modal) modal.classList.remove('show');
 }

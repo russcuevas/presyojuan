@@ -2,29 +2,30 @@
 
 /* ── CSS Variables ── */
 :root {
-  --bg-primary: #0f1117;
-  --bg-secondary: #1a1d2e;
-  --bg-card: #1e2235;
-  --bg-card-hover: #262a3d;
-  --bg-input: #151825;
-  --border: #2a2f45;
-  --border-light: #334155;
-  --text-primary: #e2e8f0;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
-  --accent: #f59e0b;
-  --accent-hover: #fbbf24;
-  --accent-gradient: linear-gradient(135deg, #f59e0b, #ef4444);
-  --green: #22c55e;
-  --green-bg: rgba(34, 197, 94, 0.1);
-  --red: #ef4444;
-  --red-bg: rgba(239, 68, 68, 0.1);
-  --blue: #3b82f6;
-  --blue-bg: rgba(59, 130, 246, 0.1);
-  --purple: #a855f7;
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 4px 20px rgba(0, 0, 0, 0.4);
-  --shadow-lg: 0 8px 40px rgba(0, 0, 0, 0.5);
+  /* Red/Rose Brand Palette */
+  --bg-main: #FCECEC;
+  /* Brand-3 (Background) */
+  --bg-card: #ffffff;
+  /* White for cards */
+  --text-main: #2d3436;
+  /* Dark Text */
+  --text-secondary: #E55E5D;
+  /* Brand-7 */
+  --text-muted: #E77170;
+  /* Brand-5 */
+  --accent: #E24B4A;
+  /* Brand-1 (Strong Red) */
+  --accent-hover: #E35554;
+  /* Brand-8 */
+  --border: #F6C9C9;
+  /* Brand-4 */
+  --success: #16a34a;
+  --red: #E24B4A;
+
+  /* System Constants */
+  --shadow-sm: 0 2px 8px rgba(226, 75, 74, 0.1);
+  --shadow-md: 0 4px 20px rgba(226, 75, 74, 0.15);
+  --shadow-lg: 0 8px 40px rgba(226, 75, 74, 0.2);
   --radius: 12px;
   --radius-sm: 8px;
   --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
@@ -45,8 +46,8 @@ html {
 
 body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-  background: var(--bg-primary);
-  color: var(--text-primary);
+  background: var(--bg-main);
+  color: var(--text-main);
   line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
@@ -61,76 +62,65 @@ body::before {
   width: 100%;
   height: 100%;
   background:
-    radial-gradient(ellipse at 20% 50%, rgba(245, 158, 11, 0.05) 0%, transparent 50%),
-    radial-gradient(ellipse at 80% 20%, rgba(239, 68, 68, 0.04) 0%, transparent 50%),
-    radial-gradient(ellipse at 50% 80%, rgba(59, 130, 246, 0.03) 0%, transparent 50%);
+    radial-gradient(ellipse at 20% 50%, rgba(226, 75, 74, 0.05) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 20%, rgba(231, 113, 112, 0.04) 0%, transparent 50%),
+    radial-gradient(ellipse at 50% 80%, rgba(245, 158, 11, 0.03) 0%, transparent 50%);
   pointer-events: none;
   z-index: 0;
 }
 
-/* ── Header / Navbar ── */
+/* ── Header /* ── Navbar ── */
 .navbar {
   position: sticky;
   top: 0;
   z-index: 100;
-  background: rgba(15, 17, 23, 0.85);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
+  background: rgba(252, 236, 236, 0.8);
+  /* Semi-transparent Brand-3 */
+  backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-  padding: 0 2rem;
+  padding: 0.75rem 0;
 }
 
 .navbar-inner {
-  max-width: 1400px;
+  max-width: 1200px;
   margin: 0 auto;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  height: 64px;
+  align-items: center;
+  padding: 0 1.5rem;
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 0.75rem;
   text-decoration: none;
-  font-weight: 800;
-  font-size: 1.4rem;
 }
 
-.logo-icon {
-  font-size: 1.6rem;
-}
-
-.logo-text {
-  background: var(--accent-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
+.logo img {
+  height: 40px;
+  width: auto;
+  display: block;
 }
 
 .nav-links {
   display: flex;
   list-style: none;
-  gap: 4px;
+  gap: 0.5rem;
 }
 
 .nav-links a {
   text-decoration: none;
-  color: var(--text-secondary);
-  padding: 8px 16px;
+  color: var(--text-main);
+  padding: 0.6rem 1rem;
   border-radius: var(--radius-sm);
-  font-size: 0.875rem;
   font-weight: 500;
+  font-size: 0.95rem;
   transition: var(--transition);
-  display: flex;
-  align-items: center;
-  gap: 6px;
 }
 
 .nav-links a:hover,
 .nav-links a.active {
-  color: var(--accent);
   background: rgba(245, 158, 11, 0.1);
 }
 
@@ -190,12 +180,12 @@ body::before {
 }
 
 .section-header p {
-  color: var(--text-secondary);
+  color: var(--text-muted);
   font-size: 0.95rem;
 }
 
 .gradient-text {
-  background: var(--accent-gradient);
+  background: black;
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -229,7 +219,7 @@ body::before {
 }
 
 .stat-card.amber::before {
-  background: var(--accent-gradient);
+  background: var(--gradient);
 }
 
 .stat-card.green::before {
@@ -479,7 +469,7 @@ input::placeholder {
 }
 
 .btn-primary {
-  background: var(--accent-gradient);
+  background: black;
   color: #fff;
 }
 
@@ -544,7 +534,7 @@ input::placeholder {
   left: 0;
   width: 100%;
   height: 4px;
-  background: var(--accent-gradient);
+  background: black;
 }
 
 .vendor-card:hover {
@@ -622,7 +612,6 @@ input::placeholder {
   left: 0;
   width: 100%;
   height: 100%;
-  background: rgba(0, 0, 0, 0.7);
   backdrop-filter: blur(5px);
   z-index: 200;
   align-items: center;

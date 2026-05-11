@@ -14,8 +14,7 @@
   <nav class="navbar" id="navbar">
     <div class="navbar-inner">
       <a href="index.html" class="logo">
-        <span class="logo-icon">🛒</span>
-        <span class="logo-text">PresyoJuan</span>
+        <img src="presyojuan_logo_v8.svg" alt="PresyoJuan Logo">
       </a>
       <ul class="nav-links" id="navLinks">
         <li><a href="index.html" data-section="dashboard">📊 Dashboard</a></li>
@@ -33,7 +32,6 @@
   <main class="main-container">
     <div class="section-header">
       <h1><span class="emoji">🏪</span> <span class="gradient-text">Vendors</span></h1>
-      <p>Data transformed from <strong>MySQL Database</strong> via <strong>data.php</strong> using <strong>XSLT (vendors.xsl)</strong></p>
     </div>
 
     <!-- XSLT-transformed content will be injected here -->
@@ -41,22 +39,6 @@
       <div class="card" style="text-align:center;padding:3rem">
         <p style="color:var(--text-muted);font-size:1.1rem">⏳ Loading SQL data via XSLT transformation...</p>
       </div>
-    </div>
-
-    <!-- Data source info -->
-    <div class="card" style="margin-top:1.5rem">
-      <div class="card-header">
-        <h2>ℹ️ How This Page Works (Dynamic SQL Version)</h2>
-      </div>
-      <p style="color:var(--text-secondary);font-size:0.9rem;line-height:1.8;padding:0.5rem 0">
-        This page uses <strong style="color:var(--accent)">XSLTProcessor</strong> to transform real-time data:
-      </p>
-      <ol style="color:var(--text-secondary);font-size:0.9rem;line-height:2;padding-left:1.5rem">
-        <li>A PHP script (<code style="color:var(--accent)">data.php</code>) queries the <strong>MySQL Database</strong>.</li>
-        <li>The script outputs the results as <strong>XML</strong>.</li>
-        <li>JavaScript fetches this XML and the <code style="color:var(--accent)">vendors.xsl</code> stylesheet.</li>
-        <li>The XSLT transformation is applied to render the tables below.</li>
-      </ol>
     </div>
   </main>
 
@@ -67,16 +49,14 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="app.js"></script>
   <script>
-    // ── Hamburger nav toggle ──
-    function toggleNav() {
-      document.getElementById('navLinks').classList.toggle('open');
-    }
-
     // ══════════════════════════════════════
     // XSLT TRANSFORMATION
     // ══════════════════════════════════════
     document.addEventListener('DOMContentLoaded', async () => {
+      // checkAuth() is called automatically by app.js on DOMContentLoaded
+
       try {
         // Step 1: Fetch the XML data from PHP (SQL source)
         const xmlResponse = await fetch('data.php');
@@ -98,17 +78,22 @@
 
         // Step 5: Inject the transformed HTML into the page
         const container = document.getElementById('xsltContainer');
-        container.innerHTML = '';
-        container.appendChild(resultFragment);
+        if (container) {
+          container.innerHTML = '';
+          container.appendChild(resultFragment);
+        }
 
         console.log('✅ XSLT transformation applied successfully');
 
       } catch (error) {
         console.error('❌ XSLT Error:', error);
-        document.getElementById('xsltContainer').innerHTML =
-          '<div class="card" style="text-align:center;padding:2rem">' +
-          '<p style="color:var(--red)">❌ Error loading XML/XSLT. Make sure you are running this via localhost (XAMPP).</p>' +
-          '</div>';
+        const container = document.getElementById('xsltContainer');
+        if (container) {
+          container.innerHTML =
+            '<div class="card" style="text-align:center;padding:2rem">' +
+            '<p style="color:var(--red)">❌ Error loading XML/XSLT. Make sure you are running this via localhost (XAMPP).</p>' +
+            '</div>';
+        }
       }
     });
   </script>

@@ -49,15 +49,27 @@ try {
         FOREIGN KEY (vendor_id) REFERENCES vendors(vendor_id)
     )");
 
-    // Added Budget Table for future user features
+    $conn->query("CREATE TABLE IF NOT EXISTS users (
+        user_id INT AUTO_INCREMENT PRIMARY KEY,
+        username VARCHAR(50) NOT NULL UNIQUE,
+        password VARCHAR(255) NOT NULL,
+        role ENUM('admin', 'guest') DEFAULT 'guest'
+    )");
+
+    // Seed default admin user (only admin, password updated to 123456789)
+    $conn->query("INSERT IGNORE INTO users (username, password, role) VALUES ('admin', '123456789', 'admin')");
+
+    // Added Budget Table with user_id Foreign Key
     $conn->query("CREATE TABLE IF NOT EXISTS budget (
         budget_id INT AUTO_INCREMENT PRIMARY KEY,
+        user_id INT NOT NULL,
         item_name VARCHAR(150) NOT NULL,
         category VARCHAR(100),
         quantity INT DEFAULT 1,
         unit_price DECIMAL(10,2) NOT NULL,
         total_price DECIMAL(10,2) GENERATED ALWAYS AS (quantity * unit_price) STORED,
-        date_added DATE DEFAULT (CURRENT_DATE)
+        date_added DATE DEFAULT (CURRENT_DATE),
+        FOREIGN KEY (user_id) REFERENCES users(user_id)
     )");
 
     // 4. Process the XML File

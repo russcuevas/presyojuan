@@ -54,17 +54,35 @@ CREATE TABLE IF NOT EXISTS prices (
 );
 
 -- =====================================================
+-- TABLE: users (RBAC)
+-- =====================================================
+CREATE TABLE IF NOT EXISTS users (
+    user_id INT AUTO_INCREMENT PRIMARY KEY,
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password VARCHAR(255) NOT NULL,
+    role ENUM('admin', 'guest') DEFAULT 'guest',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- =====================================================
 -- TABLE: budget
 -- =====================================================
 CREATE TABLE IF NOT EXISTS budget (
     budget_id INT AUTO_INCREMENT PRIMARY KEY,
+    user_id INT NOT NULL,
     item_name VARCHAR(150) NOT NULL,
     category VARCHAR(100),
     quantity INT DEFAULT 1,
     unit_price DECIMAL(10,2) NOT NULL,
     total_price DECIMAL(10,2) GENERATED ALWAYS AS (quantity * unit_price) STORED,
-    date_added DATE DEFAULT (CURRENT_DATE)
+    date_added DATE DEFAULT (CURRENT_DATE),
+    FOREIGN KEY (user_id) REFERENCES users(user_id)
 );
+
+-- SEED DATA: Users (Password is '123' for simplicity in school project)
+INSERT INTO users (username, password, role) VALUES 
+('admin', '123456789', 'admin');
+
 
 -- =====================================================
 -- SEED DATA: Vendors (5 vendors)
