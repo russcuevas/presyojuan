@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PresyoJuan — Print Preview</title>
+  <style>
+    body {
+      font-family: 'Courier New', Courier, monospace;
+      padding: 40px;
+      background: white;
+      color: #000;
+      line-height: 1.4;
+    }
+
+    .no-print {
+      margin-bottom: 30px;
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      background: #f4f4f4;
+      padding: 15px;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    .btn {
+      padding: 10px 20px;
+      cursor: pointer;
+      font-weight: bold;
+      border: 1px solid #000;
+      background: #fff;
+    }
+
+    .btn:hover {
+      background: #eee;
+    }
+
+    .btn-primary {
+      background: #000;
+      color: #fff;
+    }
+
+    .header {
+      text-align: center;
+      margin-bottom: 40px;
+      border-bottom: 3px double #000;
+      padding-bottom: 20px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .header p {
+      margin: 5px 0 0;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+      font-size: 13px;
+    }
+
+    th,
+    td {
+      border: 1px solid #000;
+      padding: 8px 12px;
+      text-align: left;
+    }
+
+    th {
+      background: #f0f0f0;
+      text-transform: uppercase;
+    }
+
+    .footer {
+      margin-top: 50px;
+      text-align: center;
+      font-size: 12px;
+      border-top: 1px solid #eee;
+      padding-top: 20px;
+    }
+
+    .text-right {
+      text-align: right;
+    }
+
+    .font-bold {
+      font-weight: bold;
+    }
+
+    @media print {
+      .no-print {
+        display: none;
+      }
+
+      body {
+        padding: 0;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="no-print">
+    <button class="btn btn-primary" onclick="window.print()">🖨️ PRINT NOW</button>
+    <button class="btn" onclick="window.close(); window.history.back();">🔙 BACK</button>
+  </div>
+
+  <div id="printArea">
+    <div class="header">
+      <h1 id="reportTitle">PRESYOJUAN REPORT</h1>
+      <p id="reportDate"></p>
+      <p id="reportSubtitle"></p>
+    </div>
+
+    <div id="reportTableContainer">
+      <!-- Injected Table -->
+      <div style="text-align:center; padding: 40px;">Generating report, please wait...</div>
+    </div>
+
+    <div class="footer">
+      <p>PresyoJuan — Daily Food Price Comparison System</p>
+      <p>Generated electronically. Document valid without signature.</p>
+    </div>
+  </div>
+
+  <script>
+    const fmt = n => '₱' + parseFloat(n).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    const vendorNames = ['Palengke Central', 'Tindahan ni Aling Nena', 'SM Supermarket', 'Puregold Batangas', 'Sari-Sari Store ni Mang Juan'];
+
+    async function initPrint() {
+      const params = new URLSearchParams(window.location.search);
+      const type = params.get('type') || 'full';
+      const titleEl = document.getElementById('reportTitle');
+      const subtitleEl = document.getElementById('reportSubtitle');
+      const container = document.getElementById('reportTableContainer');
+      document.getElementById('reportDate').textContent = 'Date: ' + new Date().toLocaleString();
+
+      try {
+        // Fetch product data
+        const res = await fetch('functions/data.php');
+        const text = await res.text();
+        const parser = new DOMParser();
+        const xmlData = parser.parseFromString(text, 'text/xml');
+
+        const prods = xmlData.querySelectorAll('product');
+        const productsData = Array.from(prods).map(p => {
+          const prices = Array.from(p.querySelectorAll('price'))
+            .map(pr => parseFloat(pr.textContent))
+            .filter(n => !isNaN(n));
+          return {
+            id: p.getAttribute('id'),
+            name: p.querySelector('name').textContent,
+            category: p.getAttribute('category'),
+            unit: p.querySelector('unit').textContent,
+            prices: prices.length ? prices : [0, 0, 0, 0, 0]
+          };
+        });
+
+        if (type === 'full') {
+          titleEl.textContent = 'FULL PRICE LIST REPORT';
+          subtitleEl.textContent = 'Complete inventory with prices from all local vendors';
+          let html = '<table><thead><tr><th>#</th><th>Product</th><th>Category</th><th>Unit</th>';
+          vendorNames.forEach(v => html += `<th>${v}</th>`);
+          html += '</tr></thead><tbody>';
+          productsData.forEach((p, i) => {
+            html += `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.category}</td><td>${p.unit}</td>`;
+            p.prices.forEach(pr => html += `<td>${fmt(pr)}</td>`);
+            html += '</tr>';
+          });
+          html += '</tbody></table>';
+          container.innerHTML = html;
+
+        } else if (type === 'cheapest') {
+          titleEl.textContent = 'CHEAPEST PICKS REPORT';
+          subtitleEl.textContent = 'Top recommendations for maximum savings per item';
+          let html = '<table><thead><tr><th>#</th><th>Product</th><th>Category</th><th>Best Price</th><th>Best Vendor</th></tr></thead><tbody>';
+          productsData.forEach((p, i) => {
+            const mn = Math.min(...p.prices);
+            const bestIdx = p.prices.indexOf(mn);
+            html += `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.category}</td><td class="font-bold">${fmt(mn)}</td><td>${vendorNames[bestIdx]}</td></tr>`;
+          });
+          html += '</tbody></table>';
+          container.innerHTML = html;
+
+        } else if (type === 'budget') {
+          titleEl.textContent = 'CURRENT BUDGET REPORT';
+          subtitleEl.textContent = 'Itemized list of planned purchases';
+          
+          const bRes = await fetch('functions/get_budget.php');
+          const items = await bRes.json();
+          const total = items.reduce((a, b) => a + (parseFloat(b.total) || 0), 0);
+
+          if (items.length === 0) {
+            container.innerHTML = '<div style="text-align:center; padding: 40px; border: 1px solid #000;">No items found in your budget list.</div>';
+          } else {
+            let html = '<table><thead><tr><th>#</th><th>Product</th><th>Category</th><th class="text-right">Qty</th><th class="text-right">Price</th><th class="text-right">Total</th></tr></thead><tbody>';
+            items.forEach((item, i) => {
+              html += `<tr><td>${i + 1}</td><td>${item.name}</td><td>${item.category}</td><td class="text-right">${item.quantity}</td><td class="text-right">${fmt(item.price)}</td><td class="text-right font-bold">${fmt(item.total)}</td></tr>`;
+            });
+            html += `<tr><td colspan="5" class="text-right font-bold">GRAND TOTAL</td><td class="text-right font-bold" style="font-size: 16px;">${fmt(total)}</td></tr>`;
+            html += '</tbody></table>';
+            container.innerHTML = html;
+          }
+        }
+
+        // Auto trigger print after loading
+        setTimeout(() => {
+           window.print();
+        }, 1000);
+
+      } catch (err) {
+        console.error(err);
+        container.innerHTML = '<div style="color:red; text-align:center; padding: 20px;">Error loading data. Please make sure you are logged in and the server is running.</div>';
+      }
+    }
+
+    initPrint();
+  </script>
+</body>
+
+</html>

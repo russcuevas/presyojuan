@@ -325,42 +325,7 @@ function searchProducts() {
 // REPORTS
 // ══════════════════════════════════════
 function printReport(type) {
-  const preview = document.getElementById('reportPreview');
-  const title = document.getElementById('reportTitle');
-  const content = document.getElementById('reportContent');
-  preview.style.display = 'block';
-
-  if (type === 'full') {
-    title.textContent = '📄 Full Price List Report';
-    content.innerHTML = `<div class="table-wrapper"><table><thead><tr>
-      <th>#</th><th>Product</th><th>Category</th><th>Unit</th>
-      <th>Palengke</th><th>Aling Nena</th><th>SM</th><th>Puregold</th><th>Mang Juan</th>
-    </tr></thead><tbody>${productsData.map((p, i) => {
-      const mn = Math.min(...p.prices);
-      return `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.category}</td><td>${p.unit}</td>
-        ${p.prices.map(pr => `<td class="${pr === mn ? 'price-cheapest' : ''}">${fmt(pr)}</td>`).join('')}</tr>`;
-    }).join('')}</tbody></table></div>`;
-  } else if (type === 'cheapest') {
-    title.textContent = '💚 Cheapest Picks Report';
-    content.innerHTML = `<div class="table-wrapper"><table><thead><tr>
-      <th>#</th><th>Product</th><th>Category</th><th>Best Price</th><th>Best Vendor</th><th>Savings vs Max</th>
-    </tr></thead><tbody>${productsData.map((p, i) => {
-      const mn = Math.min(...p.prices), mx = Math.max(...p.prices);
-      return `<tr><td>${i + 1}</td><td>${p.name}</td><td>${p.category}</td>
-        <td class="price-cheapest">${fmt(mn)}</td><td>${vendorNames[p.prices.indexOf(mn)]}</td>
-        <td style="color:var(--green)">${fmt(mx - mn)}</td></tr>`;
-    }).join('')}</tbody></table></div>`;
-  } else if (type === 'budget') {
-    title.textContent = '💰 Budget Report';
-    const total = budgetList.reduce((a, b) => a + b.total, 0);
-    content.innerHTML = budgetList.length === 0 ? '<p style="padding:1rem;color:var(--text-muted)">No budget items. Add items in the Budget section first.</p>'
-      : `<div class="table-wrapper"><table><thead><tr><th>#</th><th>Product</th><th>Vendor</th><th>Qty</th><th>Price</th><th>Total</th></tr></thead><tbody>
-        ${budgetList.map((b, i) => `<tr><td>${i + 1}</td><td>${b.name}</td><td>${b.vendor}</td><td>${b.qty}</td><td>${fmt(b.price)}</td><td><strong>${fmt(b.total)}</strong></td></tr>`).join('')}
-        <tr style="background:var(--bg-secondary)"><td colspan="5" style="text-align:right"><strong>GRAND TOTAL</strong></td><td><strong>${fmt(total)}</strong></td></tr>
-        </tbody></table></div>`;
-  }
-
-  preview.scrollIntoView({ behavior: 'smooth' });
+  window.location.href = `print_reports.html?type=${type}`;
 }
 
 // ══════════════════════════════════════
